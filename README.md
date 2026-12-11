@@ -1,36 +1,45 @@
-# Auditoria de autenticação em laboratório com Kali Linux, Medusa e DVWA
+# Laboratório de Brute Force com Kali Linux e Medusa
 
-Projeto prático desenvolvido como atividade de aprendizagem da DIO. O objetivo foi montar um laboratório isolado com Kali Linux e Metasploitable 2, observar serviços vulneráveis e documentar técnicas de reconhecimento, enumeração e auditoria de autenticação.
+## Sobre o Projeto
 
-> **Aviso de segurança:** todos os testes descritos foram direcionados ao laboratório virtual próprio (`192.168.194.3`). Não execute varreduras, enumeração ou testes de credenciais em sistemas de terceiros sem autorização expressa. Mantenha máquinas vulneráveis isoladas da rede pública.
+Este projeto foi desenvolvido como parte do desafio prático da Digital Innovation One (DIO), com o objetivo de estudar e compreender ataques de força bruta (*Brute Force*), técnicas de enumeração e medidas de proteção em ambientes controlados.
+
+Foram utilizadas as ferramentas Kali Linux, Medusa, Nmap e Enum4linux, juntamente com a máquina virtual Metasploitable 2 e a aplicação DVWA.
+
+Todos os testes foram realizados em ambiente de laboratório, utilizando máquinas virtuais isoladas.
 
 ## Objetivos
 
-- Identificar serviços de rede disponíveis no Metasploitable 2.
-- Observar o funcionamento do Medusa em uma auditoria controlada de FTP.
-- Validar manualmente o resultado do teste FTP.
-- Analisar o formulário e o código-fonte do módulo Brute Force do DVWA.
-- Identificar informações de usuários expostas pelo serviço SMB.
-- Registrar riscos e recomendações de mitigação.
+- Compreender o funcionamento de ataques de força bruta.
+- Utilizar o Medusa para auditoria de autenticação FTP.
+- Analisar vulnerabilidades em aplicações web.
+- Identificar serviços SMB e realizar enumeração de usuários.
+- Conhecer medidas de prevenção contra ataques de autenticação.
+- Documentar os procedimentos e resultados obtidos.
 
-## Ambiente utilizado
+## Ambiente Utilizado
 
-| Componente | Informação documentada |
+| Componente | Descrição |
 |---|---|
-| Sistema hospedeiro | Windows 10 |
+| Sistema operacional principal | Windows 10 |
 | Virtualização | Oracle VirtualBox |
-| Máquina de auditoria | Kali Linux |
+| Máquina atacante | Kali Linux |
 | Máquina vulnerável | Metasploitable 2 |
 | Aplicação web | DVWA |
-| IP do alvo | `192.168.194.3` |
-| Rede | Laboratório virtual isolado |
+| Ferramenta de força bruta | Medusa |
+| Enumeração de serviços | Nmap |
+| Enumeração SMB | Enum4linux |
 
-As versões exatas do Kali Linux, VirtualBox e Metasploitable 2 não foram registradas nas evidências deste projeto.
+### Configuração de rede
 
-## Estrutura do repositório
+As máquinas virtuais foram configuradas utilizando uma rede Host-Only no VirtualBox, permitindo a comunicação entre elas em ambiente isolado.
+
+**Endereço IP do Metasploitable 2:** `192.168.194.3`
+
+## Estrutura do Repositório
 
 ```text
-projeto-medusa-dio/
+lab-brute-force-kali-medusa/
 ├── README.md
 └── images/
     ├── 01-medusa-ftp.png
@@ -40,27 +49,27 @@ projeto-medusa-dio/
     ├── 05-nmap-smb.png
     ├── 06-enum4linux-inicio.png
     ├── 07-enum4linux-usuarios.png
-    └── 08-enum4linux-listagem.png
+    ├── 08-enum4linux-listagem.png
+    ├── 09-configuracao-kali.png
+    ├── 10-configuracao-metasploitable.png
+    └── 11-wordlist-senhas.png
 ```
 
-## Evidências da configuração do laboratório
+## 1. Teste de força bruta no FTP com Medusa
 
-As capturas do VirtualBox mostram as duas máquinas virtuais cadastradas e desligadas no momento do registro:
+O primeiro teste teve como objetivo verificar a resistência da autenticação FTP utilizando uma pequena wordlist criada manualmente.
 
-- **Kali Linux:** a captura mostra aproximadamente 21.405 MB de memória, dois processadores, Adaptador 1 em rede Host-only e Adaptador 2 em NAT.
-- **Metasploitable 2:** a captura mostra 2.048 MB de memória e Adaptador 1 em rede Host-only.
+### Criação da wordlist
 
-Evidências:
-- [configuração da VM Kali Linux](images/09-configuracao-kali.png);
-- [configuração da VM Metasploitable 2](images/10-configuracao-metasploitable.png).
+Foi criado o arquivo `senhas.txt` no Kali Linux.
 
-A captura do Kali mostra que ele possui também um adaptador NAT. Para manter o alvo vulnerável isolado, confirme que a VM Metasploitable 2 permanece conectada somente à rede Host-only e evite expor seus serviços à rede externa.
+Comando utilizado:
 
-## Wordlist utilizada no teste FTP
+```bash
+nano senhas.txt
+```
 
-A wordlist `senhas.txt` foi criada na pasta pessoal do usuário `kali`, em `/home/kali/senhas.txt`. A captura registra a verificação do arquivo com `ls -l` e a visualização do conteúdo com `cat`.
-
-Conteúdo registrado na evidência:
+Conteúdo da wordlist:
 
 ```text
 123456
@@ -68,11 +77,7 @@ password
 msfadmin
 ```
 
-Evidência: [wordlist utilizada no teste FTP](images/11-wordlist-senhas.png).
-
-## 1. Auditoria de FTP com Medusa
-
-Foi criada uma wordlist simples chamada `senhas.txt` no Kali Linux. A evidência mostra as tentativas com as entradas `123456`, `password` e `msfadmin`.
+### Execução do teste
 
 Comando utilizado:
 
@@ -80,70 +85,59 @@ Comando utilizado:
 medusa -h 192.168.194.3 -u msfadmin -P senhas.txt -M ftp
 ```
 
-Resumo dos parâmetros:
+### Resultado
 
-- `-h`: endereço do host do laboratório.
-- `-u`: usuário que será verificado.
-- `-P`: arquivo de wordlist.
-- `-M ftp`: módulo FTP do Medusa.
+O Medusa identificou uma combinação válida de usuário e senha:
 
-**Resultado observado:** o Medusa exibiu `ACCOUNT FOUND` e `[SUCCESS]` para a conta `msfadmin`.
+- Usuário: `msfadmin`
+- Senha: `msfadmin`
+- Serviço: FTP
+- Resultado: autenticação bem-sucedida.
 
-Evidência: [resultado do Medusa](images/01-medusa-ftp.png).
+O teste demonstrou como senhas fracas ou padrões conhecidos podem comprometer a segurança de serviços de autenticação.
 
-### Validação manual
+### Validação do acesso FTP
 
-Em seguida, foi iniciada uma conexão FTP:
+Após identificar as credenciais, foi realizada a validação manual:
 
 ```bash
 ftp 192.168.194.3
 ```
 
-A autenticação com a conta de laboratório `msfadmin` foi aceita pelo servidor, que respondeu:
+O acesso foi confirmado com sucesso, demonstrando que as credenciais identificadas eram válidas.
 
-```text
-230 Login successful.
+## 2. Análise do DVWA – Brute Force
+
+O DVWA (Damn Vulnerable Web Application) foi utilizado para estudar vulnerabilidades relacionadas à autenticação em aplicações web.
+
+Foi acessada a seção **Brute Force** da aplicação.
+
+### Análise do código-fonte
+
+Foi utilizada a opção View Source para analisar a implementação do formulário.
+
+Durante a análise, foram identificados pontos importantes:
+
+- Utilização do método GET para receber os dados.
+- Transformação da senha utilizando MD5.
+- Consulta ao banco de dados para validar as credenciais.
+- Ausência de mecanismos evidentes de limitação de tentativas no código analisado.
+
+Trecho observado no código:
+
+```php
+$user = $_GET['username'];
+$pass = $_GET['password'];
+$pass = md5($pass);
 ```
 
-Evidência: [conexão FTP e validação](images/02-validacao-ftp.png).
+A análise permitiu compreender como uma implementação inadequada de autenticação pode facilitar ataques.
 
-### Análise e mitigação
+**Observação:** nesta etapa foi realizada a análise da aplicação e do código-fonte. Não foi documentada uma execução automatizada de força bruta contra o formulário.
 
-O teste demonstra o risco de contas com senhas fracas ou padrão. Em ambientes reais, recomenda-se:
+## 3. Identificação de serviços com Nmap
 
-- remover ou alterar credenciais padrão;
-- utilizar senhas longas, exclusivas e armazenadas de forma segura;
-- desabilitar FTP sem criptografia e preferir SFTP ou FTPS conforme a necessidade;
-- restringir o acesso ao serviço por firewall e segmentação de rede;
-- monitorar falhas de autenticação e aplicar controles de tentativas.
-
-## 2. Análise do módulo Brute Force do DVWA
-
-O módulo **Brute Force** do DVWA foi aberto no navegador. A evidência mostra a página no nível de segurança `low` e a mensagem de área protegida para o usuário `admin`.
-
-Evidência: [página Brute Force do DVWA](images/03-dvwa-brute-force.png).
-
-A opção **View Source** foi utilizada para inspecionar o código PHP fornecido pelo próprio DVWA.
-
-Pontos observados no código:
-
-1. Os valores de `username` e `password` são recebidos por parâmetros `$_GET`.
-2. A senha recebida é transformada com `md5()`.
-3. Os valores são concatenados diretamente em uma consulta SQL.
-4. O resultado da consulta é usado para decidir se o login foi aceito.
-
-Evidência: [código-fonte do módulo DVWA](images/04-dvwa-codigo-fonte.png).
-
-### Riscos e recomendações
-
-- **Parâmetros GET:** podem expor valores em URLs e históricos. Use HTTPS e métodos adequados ao fluxo de autenticação; não dependa apenas do método HTTP para proteger credenciais.
-- **MD5 para senhas:** não é apropriado para armazenamento de senhas. Use funções próprias para hash de senhas, como Argon2id ou bcrypt, com parâmetros adequados.
-- **SQL montado por concatenação:** pode permitir SQL Injection. Use consultas parametrizadas/prepared statements.
-- **Tentativas repetidas:** implemente limitação de taxa, atrasos progressivos, monitoramento e autenticação multifator quando aplicável.
-
-**Limite do teste documentado:** as evidências registram a inspeção do formulário e do código-fonte. Não há evidência de execução de automação de tentativas contra o formulário web; portanto, este relatório não afirma que um teste automatizado de força bruta web foi concluído.
-
-## 3. Reconhecimento do serviço SMB com Nmap
+Foi utilizada a ferramenta Nmap para identificar os serviços disponíveis na máquina Metasploitable 2.
 
 Comando utilizado:
 
@@ -151,22 +145,20 @@ Comando utilizado:
 nmap -p 139,445 -sV 192.168.194.3
 ```
 
-Resultado observado:
+### Resultado
 
-| Porta | Estado | Serviço/identificação |
+Foram identificadas as seguintes portas:
+
+| Porta | Serviço | Resultado |
 |---|---|---|
-| `139/tcp` | `open` | `netbios-ssn`, Samba smbd 3.X–4.X |
-| `445/tcp` | `open` | `netbios-ssn`, Samba smbd 3.X–4.X |
+| 139/tcp | NetBIOS-SSN | Aberta |
+| 445/tcp | SMB | Aberta |
 
-O resultado também mostrou o workgroup `WORKGROUP`.
+A identificação dessas portas permitiu avançar para a etapa de enumeração SMB.
 
-Evidência: [resultado do Nmap para SMB](images/05-nmap-smb.png).
+## 4. Enumeração de usuários SMB com Enum4linux
 
-### Análise e mitigação
-
-As portas abertas indicam que o serviço estava acessível na rede do laboratório. Recomenda-se desativar SMB quando não for necessário, restringir seu acesso a redes e hosts autorizados, manter o Samba atualizado e revisar compartilhamentos e permissões.
-
-## 4. Enumeração de usuários SMB com enum4linux
+Foi utilizada a ferramenta Enum4linux para identificar informações disponíveis no serviço SMB da máquina vulnerável.
 
 Comando utilizado:
 
@@ -174,51 +166,104 @@ Comando utilizado:
 enum4linux -U 192.168.194.3
 ```
 
-A saída identificou o workgroup `WORKGROUP` e listou diversas contas, incluindo `root`, `msfadmin`, `user`, `www-data`, `mysql`, `postgres`, `ftp` e outras contas de serviço.
+Durante o procedimento, foram identificados:
 
-Evidências:
-- [início da enumeração](images/06-enum4linux-inicio.png);
-- [lista de usuários — parte 1](images/07-enum4linux-usuarios.png);
-- [lista de usuários — parte 2](images/08-enum4linux-listagem.png).
+- Nome do grupo de trabalho: `WORKGROUP`.
+- Informações do serviço SMB.
+- Contas de usuários existentes no sistema.
 
-**Interpretação:** a enumeração identificou nomes de contas disponibilizados pelo serviço. Isso não significa que as respectivas senhas foram descobertas ou que todas as contas permitem login remoto.
+Entre os usuários identificados estavam:
 
-### Relação com password spraying
+- root
+- user
+- msfadmin
+- postgres
+- mysql
+- ftp
+- daemon
+- nobody
 
-A enumeração pode ajudar um auditor autorizado a compreender quais contas existem, mas **não foi realizado password spraying neste projeto**. Não há evidência de tentativas de autenticação SMB com uma senha comum contra várias contas. O resultado documentado limita-se à enumeração.
+### Resultado
 
-### Recomendações
+A enumeração demonstrou que informações de usuários podem ser expostas por serviços SMB mal configurados.
 
-- restringir SMB por firewall e segmentação;
-- desabilitar contas e compartilhamentos desnecessários;
-- aplicar privilégio mínimo e revisar permissões;
-- utilizar senhas fortes e autenticação adequada;
-- monitorar falhas e padrões anormais de autenticação;
-- manter o Samba e o sistema operacional atualizados.
+**Observação:** foi realizada a enumeração de usuários. O password spraying em SMB não foi executado nesta etapa do laboratório.
 
-## 5. Conclusão
+## 5. Evidências do Projeto
 
-O laboratório permitiu observar, de forma controlada, como credenciais fracas podem comprometer um serviço FTP, como um formulário web vulnerável pode expor más práticas de implementação e como o SMB pode revelar informações sobre contas locais.
+As capturas de tela dos procedimentos estão organizadas na pasta `images`.
 
-Os testes documentados foram:
+### Configuração do ambiente
 
-- auditoria FTP com Medusa e validação manual;
-- inspeção do módulo e do código-fonte do DVWA;
-- identificação das portas SMB com Nmap;
-- enumeração de usuários SMB com enum4linux.
+![Configuração do Kali Linux](images/09-configuracao-kali.png)
 
-As evidências não demonstram automação de força bruta no formulário web nem password spraying em SMB. Esses itens foram mantidos como limites do escopo executado, sem apresentar atividades não realizadas como concluídas.
+![Configuração do Metasploitable 2](images/10-configuracao-metasploitable.png)
 
-## Ferramentas e referências
+### Testes e análises
 
-- [Kali Linux](https://www.kali.org/)
-- [Medusa](http://www.foofus.net/jmk/medusa/medusa.html)
-- [DVWA](https://github.com/digininja/DVWA)
-- [Nmap](https://nmap.org/book/)
-- [enum4linux](https://github.com/CiscoCXSecurity/enum4linux)
+![Ataque FTP com Medusa](images/01-medusa-ftp.png)
+
+![Validação do acesso FTP](images/02-validacao-ftp.png)
+
+![DVWA Brute Force](images/03-dvwa-brute-force.png)
+
+![Código-fonte DVWA](images/04-dvwa-codigo-fonte.png)
+
+![Identificação SMB com Nmap](images/05-nmap-smb.png)
+
+![Enumeração SMB](images/06-enum4linux-inicio.png)
+
+![Usuários identificados](images/07-enum4linux-usuarios.png)
+
+![Listagem de usuários](images/08-enum4linux-listagem.png)
+
+### Wordlist utilizada
+
+![Wordlist senhas.txt](images/11-wordlist-senhas.png)
+
+## 6. Medidas de Mitigação
+
+Durante os estudos, foram identificadas algumas medidas importantes para prevenir ataques de força bruta:
+
+- Utilizar senhas fortes e exclusivas.
+- Implementar bloqueio temporário após várias tentativas inválidas.
+- Utilizar autenticação multifator (MFA).
+- Monitorar tentativas de login suspeitas.
+- Desabilitar serviços desnecessários.
+- Restringir o acesso ao SMB por meio de regras de firewall.
+- Evitar exposição desnecessária de informações de usuários.
+- Utilizar algoritmos modernos de hash de senhas, com salt, como Argon2id ou bcrypt.
+- Implementar mecanismos de proteção em formulários de autenticação.
+
+## 7. Aprendizados
+
+Com a realização deste laboratório, foi possível compreender na prática:
+
+- Como funciona um ataque de força bruta.
+- Como utilizar o Medusa para testar autenticações FTP.
+- Como criar e utilizar uma wordlist.
+- Como validar credenciais identificadas.
+- Como identificar serviços utilizando Nmap.
+- Como realizar enumeração de usuários SMB.
+- Como analisar o código-fonte de uma aplicação vulnerável.
+- Como documentar testes e evidências técnicas.
+
+O projeto também reforçou a importância de utilizar ambientes controlados para estudar vulnerabilidades e compreender como proteger sistemas contra ataques.
+
+## Aviso de Segurança
+
+Este projeto possui finalidade exclusivamente educacional.
+
+Todos os testes foram realizados em máquinas virtuais configuradas para laboratório. As técnicas apresentadas não devem ser utilizadas contra sistemas, redes ou serviços sem autorização expressa dos responsáveis.
+
+## Autor
+
+**Kenji Caique**
+
+Projeto desenvolvido como parte do desafio de cibersegurança da Digital Innovation One (DIO).
+
+GitHub: https://github.com/KenjiCaique/lab-brute-force-kali-medusa
 
 ---
 
-**Projeto acadêmico — DIO | Segurança da Informação**
-
-Adicione aqui seu nome, turma/formação e a data de conclusão, se desejar.
+**#KaliLinux #Medusa #CyberSecurity #BruteForce #Nmap #SMB #DVWA #EthicalHacking #DIO**
