@@ -43,6 +43,33 @@ projeto-medusa-dio/
     └── 08-enum4linux-listagem.png
 ```
 
+## Evidências da configuração do laboratório
+
+As capturas do VirtualBox mostram as duas máquinas virtuais cadastradas e desligadas no momento do registro:
+
+- **Kali Linux:** a captura mostra aproximadamente 21.405 MB de memória, dois processadores, Adaptador 1 em rede Host-only e Adaptador 2 em NAT.
+- **Metasploitable 2:** a captura mostra 2.048 MB de memória e Adaptador 1 em rede Host-only.
+
+Evidências:
+- [configuração da VM Kali Linux](images/09-configuracao-kali.png);
+- [configuração da VM Metasploitable 2](images/10-configuracao-metasploitable.png).
+
+A captura do Kali mostra que ele possui também um adaptador NAT. Para manter o alvo vulnerável isolado, confirme que a VM Metasploitable 2 permanece conectada somente à rede Host-only e evite expor seus serviços à rede externa.
+
+## Wordlist utilizada no teste FTP
+
+A wordlist `senhas.txt` foi criada na pasta pessoal do usuário `kali`, em `/home/kali/senhas.txt`. A captura registra a verificação do arquivo com `ls -l` e a visualização do conteúdo com `cat`.
+
+Conteúdo registrado na evidência:
+
+```text
+123456
+password
+msfadmin
+```
+
+Evidência: [wordlist utilizada no teste FTP](images/11-wordlist-senhas.png).
+
 ## 1. Auditoria de FTP com Medusa
 
 Foi criada uma wordlist simples chamada `senhas.txt` no Kali Linux. A evidência mostra as tentativas com as entradas `123456`, `password` e `msfadmin`.
